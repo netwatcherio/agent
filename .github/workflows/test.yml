@@ -1,0 +1,52 @@
+name: "Test"
+
+# Runs on pull requests, and is called by release.yml so a release is only
+# built when vet, build and tests pass.
+on:
+  pull_request:
+    branches: ["master", "main"]
+  workflow_call:
+
+concurrency:
+  group: test-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  test:
+    name: Vet, Build & Test
+    runs-on: ubuntu-latest
+    # Release builds for Linux and Windows use CGO_ENABLED=0. darwin needs
+    # cgo + libpcap and is only built in release.yml on macOS.
+    env:
+      CGO_ENABLED: '0'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Go
+        uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+
+      - name: Clone NTrace-core
+        run: |
+          rm -rf lib/NTrace-core
+          git clone --depth 1 https://github.com/netwatcherio/NTrace-core.git lib/NTrace-core
+
+      - name: Verify dependencies
+        run: go mod verify
+
+      - name: Go vet (linux)
+        run: go vet ./...
+
+      - name: Go vet (windows)
+        run: GOOS=windows go vet ./...
+
+      - name: Build check (linux, windows)
+        run: |
+          go build -o /dev/null .
+          GOOS=windows go build -o /dev/null .
+
+      - name: Tests
+        run: go test ./...

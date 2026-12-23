@@ -119,7 +119,6 @@ func SystemInfo() (CompleteSystemInfo, error) {
 	n.CPUTimes = cpuTimeInfo
 
 	n.Timestamp = Now()
-	n.HostInfo.BootTime = n.HostInfo.BootTime
 
 	return n, nil
 }
